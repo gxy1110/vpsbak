@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>vpsbak · 控制面板</title>
+  <link rel="stylesheet" href="/assets/app.css?v=2.0.0">
+</head>
+<body>
+
+  <!-- ======================== 登录页 ======================== -->
+  <div id="loginView" class="login-shell">
+    <button id="loginThemeBtn" class="icon-btn login-theme-btn" type="button" title="切换深浅色主题" aria-label="切换主题">
+      <svg class="ic ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="ic ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+        </div>
+        <div>
+          <div class="login-title">vpsbak</div>
+          <div class="login-sub">分级 VPS 备份与恢复控制台</div>
+        </div>
+      </div>
+
+      <div id="loginErr" class="alert-err hidden"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginUser">用户名</label>
+          <input id="loginUser" type="text" placeholder="输入管理员用户名" autocomplete="username" autocapitalize="off" required>
+        </div>
+        <div class="field">
+          <label for="loginPass">密码</label>
+          <div class="input-wrap">
+            <input id="loginPass" type="password" placeholder="输入登录密码" autocomplete="current-password" required>
+            <button id="togglePassBtn" class="input-eye" type="button" title="显示/隐藏密码" aria-label="显示密码">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button id="btnLogin" class="btn btn-primary btn-block" type="submit">登录控制台</button>
+      </form>
+      <div class="login-foot">支持 HttpOnly 会话 Cookie · PBKDF2-SHA256 校验 · IP 防爆破</div>
+    </div>
+  </div>
+
+  <!-- ======================== 主应用壳 ======================== -->
+  <div id="appView" class="app-shell hidden">
+    <div id="sidebarOverlay" class="sidebar-overlay hidden"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand-row">
+          <div class="brand-mark sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+          </div>
+          <span class="brand-name">vpsbak</span>
+          <span id="verPill" class="pill pill-muted">v2.0</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="主导航">
+        <button class="nav-item active" data-tab="overview" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>总览</span>
+        </button>
+        <button class="nav-item" data-tab="batches" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>批次与恢复</span>
+          <span id="navBatchCount" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-tab="logs" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+          <span>实时日志</span>
+        </button>
+        <button class="nav-item" data-tab="reports" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+          <span>覆盖与资产</span>
+        </button>
+        <button class="nav-item" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>定时与通知</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="side-status-card">
+          <div class="side-status-row">
+            <span class="side-label">OpenList</span>
+            <span id="sideOlBadge" class="dot-pill muted"><i class="dot"></i>检测中</span>
+          </div>
+          <div class="side-status-row">
+            <span class="side-label">主机</span>
+            <span id="sideHost" class="mono-sm truncate">—</span>
+          </div>
+          <div class="side-disk">
+            <div class="side-status-row">
+              <span class="side-label">暂存盘</span>
+              <span id="sideDiskText" class="mono-sm">—</span>
+            </div>
+            <div class="progress-track"><div id="sideDiskBar" class="progress-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="side-tools">
+          <button id="themeToggleBtn" class="btn btn-ghost btn-sm flex-1" type="button">
+            <svg class="ic ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="ic ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <span id="themeLabel">浅色模式</span>
+          </button>
+          <button id="btnLogout" class="btn btn-ghost btn-sm" type="button" title="退出登录">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+            <span>退出</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuBtn" class="icon-btn mobile-only" type="button" aria-label="打开菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <h1 id="pageTitle" class="page-title">总览</h1>
+          <span id="topRunPill" class="dot-pill muted"><i class="dot"></i>空闲</span>
+        </div>
+        <div class="topbar-right">
+          <span id="topUser" class="user-chip">—</span>
+          <button id="btnRefreshAll" class="icon-btn" type="button" title="刷新数据" aria-label="刷新数据">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button class="btn btn-primary btn-sm" data-action="all" type="button">立即全量备份</button>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- ======================== TAB 1: 总览 ======================== -->
+        <section id="tab-overview" class="tab-panel active">
+          <div id="externalLockBanner" class="banner-warn hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+            <span id="externalLockText">检测到外部 cron / CLI 正在运行备份任务，已暂时锁定手动触发按钮以避免冲突。</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">运行状态 / 上次结果</div>
+              <div class="kpi-val" id="kpiRunVal">—</div>
+              <div class="kpi-sub" id="kpiRunSub">等待检测…</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">最近批次体积</div>
+              <div class="kpi-val mono" id="kpiLatestSize">—</div>
+              <div class="kpi-sub" id="kpiLatestSub">尚无批次记录</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">服务端复制省流</div>
+              <div class="kpi-val mono" id="kpiCopyRatio">—</div>
+              <div class="kpi-sub" id="kpiCopySub">对比上批次 SHA256 去重</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">远端留存 / 本地可用</div>
+              <div class="kpi-val mono" id="kpiRetention">—</div>
+              <div class="kpi-sub" id="kpiDiskSub">暂存空间检测中…</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>快捷操作</h2>
+                <p class="panel-desc">仅执行白名单预设动作（数组传参、无 shell 注入风险）</p>
+              </div>
+              <span id="destChip" class="pill pill-mono">—</span>
+            </div>
+            <div class="action-grid">
+              <button class="action-tile primary" data-action="all" type="button">
+                <span class="at-title">全量备份</span>
+                <span class="at-sub">L1 + L2 + L3 + 清理</span>
+              </button>
+              <button class="action-tile" data-action="cfg" type="button">
+                <span class="at-title">仅配置与服务</span>
+                <span class="at-sub">L1 + L2a/b/c + SQLite</span>
+              </button>
+              <button class="action-tile" data-action="files" type="button">
+                <span class="at-title">仅 L3 大文件</span>
+                <span class="at-sub">固定分桶哈希增量</span>
+              </button>
+              <button class="action-tile" data-action="check" type="button">
+                <span class="at-title">环境自检</span>
+                <span class="at-sub">工具 / 凭据 / OpenList</span>
+              </button>
+              <button class="action-tile" data-action="discover" type="button">
+                <span class="at-title">覆盖扫描</span>
+                <span class="at-sub">发现遗漏的运行路径</span>
+              </button>
+              <button class="action-tile danger" data-action="prune" type="button">
+                <span class="at-title">清理旧批次</span>
+                <span class="at-sub">按 KEEP 策略裁剪</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="two-col-wide">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>历史批次体积与传输分布</h2>
+                  <p class="panel-desc">对比各批次实际上传量与服务端复制节省量</p>
+                </div>
+                <div class="legend">
+                  <span><i class="lg-dot lg-up"></i>上传</span>
+                  <span><i class="lg-dot lg-cp"></i>服务端复制</span>
+                </div>
+              </div>
+              <div id="chartContainer" class="chart-box">
+                <div class="empty-state">加载趋势数据中…</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>系统能力概览</h2>
+                  <p class="panel-desc">当前生效的配置特性</p>
+                </div>
+              </div>
+              <div class="ring-wrap" id="ringContainer"></div>
+              <div class="cap-list" id="capList"></div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>最近批次</h2>
+                <button class="btn btn-ghost btn-xs" data-goto="batches" type="button">查看全部 →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>批次</th><th>体积</th><th>省流</th><th>状态</th></tr></thead>
+                  <tbody id="recentBatchesBody"><tr><td colspan="4" class="muted-cell">加载中…</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>实时活动日志</h2>
+                <button class="btn btn-ghost btn-xs" data-goto="logs" type="button">完整终端 →</button>
+              </div>
+              <div id="miniLog" class="mini-log">暂无日志</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 2: 批次与恢复 ======================== -->
+        <section id="tab-batches" class="tab-panel">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>远端备份批次</h2>
+                <p class="panel-desc" id="batchesSummary">点击任意批次查看完整 MANIFEST 清单与校验和</p>
+              </div>
+              <button id="btnRefreshBatches" class="btn btn-secondary btn-sm" type="button">强制刷新远端</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>批次名称</th>
+                    <th>文件</th>
+                    <th>总大小</th>
+                    <th>复制 / 上传分布</th>
+                    <th>耗时</th>
+                    <th>特性</th>
+                    <th class="text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="batchesTableBody"><tr><td colspan="7" class="muted-cell">加载中…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>恢复命令生成器</h2>
+                <p class="panel-desc">选择目标批次与恢复阶段，生成可直接复制执行的 restore.sh 命令</p>
+              </div>
+            </div>
+            <div class="restore-grid">
+              <div class="restore-controls">
+                <div class="field">
+                  <label for="rstBatchSelect">目标批次</label>
+                  <select id="rstBatchSelect"></select>
+                </div>
+                <div class="field">
+                  <label>恢复阶段（--stage）</label>
+                  <div class="seg-group wrap" id="rstStageGroup">
+                    <button type="button" class="seg-btn active" data-stage="all">all 全流程</button>
+                    <button type="button" class="seg-btn" data-stage="env">env 基础环境</button>
+                    <button type="button" class="seg-btn" data-stage="verify">verify 校验</button>
+                    <button type="button" class="seg-btn" data-stage="l1">l1 系统骨架</button>
+                    <button type="button" class="seg-btn" data-stage="l2">l2 应用与库</button>
+                    <button type="button" class="seg-btn" data-stage="l3">l3 大文件</button>
+                    <button type="button" class="seg-btn" data-stage="up">up 拉起服务</button>
+                  </div>
+                </div>
+                <div class="check-row">
+                  <label class="checkbox-label"><input type="checkbox" id="rstOptPull" checked> 从远端拉取（--pull）</label>
+                  <label class="checkbox-label"><input type="checkbox" id="rstOptYes"> 跳过确认（--yes）</label>
+                  <label class="checkbox-label"><input type="checkbox" id="rstOptFw"> 恢复防火墙（--with-firewall）</label>
+                  <label class="checkbox-label"><input type="checkbox" id="rstOptEnc"> 归档已加密（--archive-key）</label>
+                </div>
+              </div>
+              <div class="restore-output">
+                <div class="code-box-head">
+                  <span>生成的恢复命令</span>
+                  <button id="btnCopyRestore" class="btn btn-secondary btn-xs" type="button">复制命令</button>
+                </div>
+                <pre id="rstCmdPre" class="code-box"></pre>
+                <ul class="checklist">
+                  <li>新机首次恢复前先执行 <code>--stage env --yes</code> 安装依赖。</li>
+                  <li>若使用加密凭据，请先离线放回 <code>/etc/vpsbak/secrets.key</code>（或临时传 <code>--ol-token</code>）。</li>
+                  <li><code>stage l2</code> 会自动清理旧 WAL/SHM 并对恢复的 SQLite 执行 <code>PRAGMA integrity_check</code>。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 3: 实时日志 ======================== -->
+        <section id="tab-logs" class="tab-panel">
+          <div class="panel log-panel">
+            <div class="log-toolbar">
+              <div class="seg-group" id="logLevelGroup">
+                <button type="button" class="seg-btn active" data-lvl="ALL">全部</button>
+                <button type="button" class="seg-btn" data-lvl="INFO">INFO</button>
+                <button type="button" class="seg-btn" data-lvl="WARN">WARN</button>
+                <button type="button" class="seg-btn" data-lvl="ERROR">ERROR</button>
+              </div>
+              <input id="logSearch" class="search-input" type="search" placeholder="搜索日志关键词…">
+              <select id="logLinesSelect" class="select-sm">
+                <option value="200">200 行</option>
+                <option value="500" selected>500 行</option>
+                <option value="1000">1000 行</option>
+                <option value="2000">2000 行</option>
+              </select>
+              <button id="btnLogFollow" class="btn btn-secondary btn-sm" type="button">跟随滚动: 开</button>
+              <a class="btn btn-ghost btn-sm" href="/api/log/download" download="vpsbak.log">下载日志</a>
+            </div>
+            <div class="log-meta-bar">
+              <span id="logMetaStats">加载中…</span>
+              <button id="btnScrollBottom" class="btn btn-ghost btn-xs hidden" type="button">回到底部 ↓</button>
+            </div>
+            <div id="logStream" class="log-stream" role="log" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 4: 覆盖与资产 ======================== -->
+        <section id="tab-reports" class="tab-panel">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="seg-group" id="reportTabGroup">
+                <button type="button" class="seg-btn active" data-report="coverage.md">覆盖报告 (coverage.md)</button>
+                <button type="button" class="seg-btn" data-report="inventory.md">资产清单 (inventory.md)</button>
+                <button type="button" class="seg-btn" data-report="pm2-apps.md">PM2 清单 (pm2-apps.md)</button>
+              </div>
+              <div class="row-gap">
+                <span id="reportMeta" class="pill pill-muted">—</span>
+                <button id="btnCopyReport" class="btn btn-ghost btn-sm" type="button">复制原文</button>
+                <button class="btn btn-primary btn-sm" data-action="discover" type="button">立即重新扫描</button>
+              </div>
+            </div>
+            <div id="reportContent" class="md-body">
+              <div class="empty-state">加载报告中…</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 5: 定时与通知 ======================== -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="two-col">
+            <!-- Crontab 定时策略 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>定时备份策略（Crontab）</h2>
+                  <p class="panel-desc">仅管理 vpsbak.sh 对应任务行，不影响其他系统定时任务</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="cronEnabled">
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div id="cronUnsupported" class="alert-warn hidden"></div>
+
+              <div class="field">
+                <label>快速预设</label>
+                <div id="cronPresets" class="chip-row"></div>
+              </div>
+
+              <div class="two-col-tight">
+                <div class="field">
+                  <label for="cronExpr">Cron 表达式（分 时 日 月 周）</label>
+                  <input id="cronExpr" class="mono" type="text" placeholder="0 3 * * 0">
+                </div>
+                <div class="field">
+                  <label for="cronAction">执行动作</label>
+                  <select id="cronAction">
+                    <option value="all">--all（全量备份）</option>
+                    <option value="cfg">--cfg（仅配置与服务层）</option>
+                    <option value="files">--files（仅 L3 大文件）</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="cron-preview" id="cronHuman">—</div>
+              <div class="raw-line mono-sm" id="cronRawLine"></div>
+
+              <div class="panel-actions">
+                <button id="btnSaveCron" class="btn btn-primary btn-sm" type="button">保存定时策略</button>
+              </div>
+            </div>
+
+            <!-- OpenList 鉴权 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>OpenList 存储与鉴权</h2>
+                  <p class="panel-desc">监控后端挂载连通性与令牌状态</p>
+                </div>
+                <span id="olStatusBadge" class="dot-pill muted"><i class="dot"></i>检测中</span>
+              </div>
+
+              <div class="info-grid">
+                <div class="info-item"><span class="ik">鉴权模式</span><span class="iv" id="olMode">—</span></div>
+                <div class="info-item"><span class="ik">登录账号</span><span class="iv mono" id="olUser">—</span></div>
+                <div class="info-item"><span class="ik">服务端点</span><span class="iv mono" id="olUrl">—</span></div>
+                <div class="info-item"><span class="ik">远端目录</span><span class="iv mono" id="olDest">—</span></div>
+              </div>
+
+              <div id="olHintBox" class="hint-line"></div>
+
+              <div class="divider"></div>
+              <div class="field">
+                <label for="newTokenInput">更新静态令牌（仅静态模式或应急备选）</label>
+                <div class="row-gap">
+                  <input id="newTokenInput" type="password" placeholder="粘贴新的 OpenList Token（20~300 字符）" class="flex-1">
+                  <button id="btnUpdateTok" class="btn btn-secondary btn-sm" type="button">保存并复验</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 通知渠道 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>结果通知（Telegram / Webhook）</h2>
+                  <p class="panel-desc">凭据在 <code>vpsbak.conf</code> 或 <code>secrets.enc</code> 中配置</p>
+                </div>
+                <span id="notifyPolicyPill" class="pill pill-muted">—</span>
+              </div>
+
+              <div class="channel-list" id="notifyChannels"></div>
+
+              <div class="panel-actions">
+                <button id="btnTestNotify" class="btn btn-secondary btn-sm" type="button">发送测试通知</button>
+              </div>
+              <div id="notifyTestRes" class="hint-line"></div>
+            </div>
+
+            <!-- 安全与会话 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>安全与会话管理</h2>
+                  <p class="panel-desc">内存会话重启即失效；支持一键吊销其他设备登录态</p>
+                </div>
+              </div>
+
+              <div class="info-grid">
+                <div class="info-item"><span class="ik">当前活跃会话</span><span class="iv mono" id="secSessCount">—</span></div>
+                <div class="info-item"><span class="ik">归档加密</span><span class="iv" id="secEncrypt">—</span></div>
+              </div>
+
+              <div class="panel-actions row-gap">
+                <button id="btnRevokeOthers" class="btn btn-secondary btn-sm" type="button">注销其他会话</button>
+                <button id="btnRevokeAll" class="btn btn-danger btn-sm" type="button">注销全部会话</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================== 批次详情抽屉 ======================== -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="manifestDrawer" class="drawer hidden" aria-label="批次清单详情">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-eyebrow">MANIFEST 清单</div>
+        <h3 id="drawerTitle" class="mono">—</h3>
+      </div>
+      <div class="row-gap">
+        <button id="drawerRestoreBtn" class="btn btn-secondary btn-xs" type="button">生成恢复命令</button>
+        <button id="drawerCloseBtn" class="icon-btn" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <!-- ======================== 确认弹窗 ======================== -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <h3 id="modalTitle">确认操作</h3>
+      <p id="modalDesc"></p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn btn-ghost btn-sm" type="button">取消</button>
+        <button id="modalConfirm" class="btn btn-danger btn-sm" type="button">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== Toast 通知栈 ======================== -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/assets/app.js?v=2.0.0"></script>
+</body>
+</html>

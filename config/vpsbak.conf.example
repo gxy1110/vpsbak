@@ -1,0 +1,93 @@
+# /etc/vpsbak/vpsbak.conf —— 示例配置（权限建议 600）
+# 由 vpsbak.sh / restore.sh / vpsdash.py 共同读取。
+# 敏感凭据（OL_USER / OL_PASS / OL_TOKEN / NOTIFY_TG_TOKEN / NOTIFY_WEBHOOK_URL）
+# 推荐存入加密的 /etc/vpsbak/secrets.enc，而非明文写在此文件。
+
+# --- OpenList 连接 ---
+OL_URL=http://127.0.0.1:5244
+OL_USER=
+OL_PASS=
+OL_TOKEN=
+
+# --- 远端目标与保留 ---
+# OpenList 挂载点下的目标目录（支持 115 / WebDAV / S3 / 阿里云盘等挂载）
+DEST=/115/backups/vps-example
+KEEP=4
+
+# --- 压缩与传输 ---
+ZSTD_LEVEL=6
+ZSTD_THREADS=0
+L3_ZSTD_LEVEL=3
+L3_CHUNK_MB=1900
+# L3 固定分桶数（>0 时桶数固定，避免目录体积增长跨边界导致全量洗牌重传；0=按 L3_CHUNK_MB 动态计算）
+L3_FIXED_BUCKETS=16
+CURL_RETRIES=3
+CURL_CONNECT_TIMEOUT=20
+UPLOAD_MAXTIME=7200
+
+# --- 核心特性开关 ---
+# 备份前刷新 pm2 dump.pm2
+PM2_SAVE=1
+# 排除大型全局工具包（如 gitnexus）
+EXCLUDE_GITNEXUS=1
+# 0=上传完成后清理本地暂存；1=保留本地暂存便于排查
+KEEP_STAGING=0
+# 自动发现未覆盖的 pm2 / Docker / systemd / crontab 路径并补入 L2c-extra.tar.zst
+AUTO_DISCOVER=1
+AUTO_ADD_MAX_MB=3072
+# 使用 Python 内置 sqlite3.backup() 对活跃 SQLite 数据库生成在线一致性快照
+SQLITE_SNAPSHOT=1
+# pm2-apps.md 中对包含 TOKEN/KEY/SECRET/PASS 的环境变量值自动脱敏
+REDACT_PM2_ENV=1
+
+# --- 可选归档加密（默认关闭） ---
+# 开启后所有归档使用 AES-256-CBC/PBKDF2 加密为 *.tar.zst.enc；
+# 密钥文件不会进入 L1 备份，务必离线妥善保管！
+# 生成密钥: umask 077 && openssl rand -hex 32 > /etc/vpsbak/archive.key
+ENCRYPT_ARCHIVES=0
+ARCHIVE_KEY_FILE=/etc/vpsbak/archive.key
+
+# --- 通知推送（可选） ---
+# 触发策略: fail（仅失败告警，默认） / always（每次完成通知） / none（关闭）
+NOTIFY_ON=fail
+# 建议将 NOTIFY_TG_TOKEN / NOTIFY_WEBHOOK_URL 放入 secrets.enc
+NOTIFY_TG_TOKEN=
+NOTIFY_TG_CHAT_ID=
+NOTIFY_TG_API_BASE=https://api.telegram.org
+NOTIFY_WEBHOOK_URL=
+
+# --- L3 大文件分桶增量 ---
+# SKIP_L3=1 表示关闭 L3；开启时改为 0 并配置 L3_PATHS（格式 "本地目录:远端名称"）
+SKIP_L3=1
+# L3_PATHS=(
+#     "/srv/media/photos:photos"
+#     "/srv/archives:archives"
+# )
+
+# --- 自定义分层路径（留空则使用脚本内置通用清单，不存在的路径会自动跳过） ---
+# L1_PATHS=(
+#     /etc
+#     /var/spool/cron/crontabs
+# )
+# L2A_PATHS=(
+#     /root/.pm2
+#     /root/venv
+#     /root/apps
+#     /root/.local/share/fnm
+#     /root/.local/bin
+# )
+# L2B_PATHS=(
+#     /root/docker-compose
+#     /root/openlist
+#     /root/.acme.sh
+# )
+
+# --- 额外排除规则（可选，进一步减少易变文件提升服务端复制命中率） ---
+# L1_EXCLUDES=()
+# L2A_EXCLUDES=(--exclude='*/logs/*.log' --exclude='*/botapi-data/*.binlog')
+# L2B_EXCLUDES=(--exclude='*/cache/*')
+
+# --- 显式指定额外 SQLite 文件（默认会自动扫描 L1/L2 内所有 SQLite 库） ---
+# SQLITE_DBS=(
+#     /var/lib/my-app/data.db
+# )

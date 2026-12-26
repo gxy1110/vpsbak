@@ -1,0 +1,18 @@
+# 任何真实凭据、密钥与归档文件均不入库
+*.key
+*.enc
+secrets.env
+secrets.env.*
+vpsbak.conf
+dash.conf
+askpass.exe
+id_ed25519*
+known_hosts
+*.log
+*.tar.zst
+*.tar.zst.enc
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
