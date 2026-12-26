@@ -340,6 +340,7 @@ ol_ready() {
 ol_mkdir_p() {
     local p="$1" cur="" seg
     [ -z "$p" ] && return 0
+    [ "$DRY_RUN" = "1" ] && return 0
     [ -n "${MADE_DIRS[$p]:-}" ] && return 0
     local IFS='/'
     for seg in $p; do
